@@ -1,53 +1,32 @@
 # SentinelMesh AI
 
-**Zero Trust identity + AI tool security + server threat monitoring**  
-Portfolio project by **Raghu Sri Pranav Elaprolu** · Python 3.11 · FastAPI · React · Docker
+Zero Trust identity + AI tool security + synthetic event correlation
 
-> SentinelMesh is an evidence-first security platform prototype. It demonstrates deterministic workload/tool authorization, request inspection, synthetic security-event ingestion, simple event correlation, auditable decisions and an operator dashboard. It is not a production SIEM, a certified security product, or a substitute for SPIFFE/SPIRE, a hardened service mesh, endpoint detection, or a security operations team.
+Portfolio project by Raghu Sri Pranav Elaprolu · Python 3.11 · FastAPI · React · Docker
 
-## Why this project exists
+SentinelMesh is an evidence-first security control plane prototype for AI tool calls. When an agent or service requests a tool, it checks workload identity, inspects inputs, evaluates a default-deny policy, correlates security events, and writes hash-stamped JSONL audit records—prioritizing deterministic replayability and operator traceability over black-box automation. It is a local prototype, not a production SIEM, certified security product, or substitute for SPIFFE/SPIRE, hardened mTLS meshes, EDR, or a SOC.
 
-Enterprise AI systems connect agents, tools, APIs and infrastructure. That creates a practical security boundary problem: **which workload is calling which tool, what is it allowed to do, what evidence supports the decision, and how can an operator investigate it?** SentinelMesh puts those questions into one small, runnable control plane.
+## Why this exists
 
-## Implemented in this repository
+Enterprise AI workflows fail quietly when tool execution outpaces accountability: which workload called which tool, under what policy, with what evidence, and how does an operator reconstruct the decision? SentinelMesh puts identity checks, guardrails, correlation, human approval records, and a minimal dashboard behind one FastAPI service.
 
-- FastAPI service with health, event ingestion, dashboard summary, identity verification, MCP-style tool authorization, input inspection, read-only SQL checks, incident detection, incident explanation and human-review recording endpoints.
-- Default-deny allow-list policy for demo workload IDs, tools and actions.
-- Deterministic inspection rules for common instruction-override phrases, destructive SQL language and basic email/phone redaction.
-- Synthetic event correlation for failed-login bursts and policy-denied operations.
-- Hash-stamped JSONL audit records. **This is tamper-evident bookkeeping for a local demo, not a secure immutable audit store.**
-- React + TypeScript dashboard shell with live API summary and recent events; illustrative trend chart is explicitly labelled as illustrative.
-- Unit tests, Dockerfile, Compose file, CI workflow, threat model, architecture notes and evaluation report.
+## What is implemented
 
-## Not yet implemented / production integration backlog
-
-These are intentionally not represented as completed integrations:
-
-1. Real SPIFFE/SPIRE X.509-SVID validation and automated rotation. The current identity module is a local demo registry.
-2. Envoy sidecars and enforced mTLS between deployed services.
-3. OPA runtime integration. The current policy engine is a small Python allow-list; OPA is a planned adapter.
-4. Live MCP SDK server/client transport. `/api/v1/mcp/authorize` evaluates a tool request but does **not** execute it.
-5. Wazuh agent/manager integration and real Linux audit log ingestion. Events are synthetic or API-submitted.
-6. Persistent PostgreSQL event/incident storage. The API currently keeps operational records in process memory; the audit stream is local JSONL.
-7. LangGraph orchestration and live LLM provider calls. The current analyst uses deterministic, evidence-bound templates. Optional provider integration is a future milestone.
-8. Kubernetes manifests and hardened production deployment. Docker Compose is the local runnable target.
+* **FastAPI control plane:** Health, event ingestion, dashboard summary, identity verification, MCP-style tool authorization, text inspection, read-only SQL checks, incident detection, deterministic incident analysis, and human-review logging.
+* **Policy & guardrails:** Default-deny allow-lists for demo workloads/tools/actions; heuristic checks for instruction-override phrasing, destructive SQL, and basic email/phone redaction.
+* **Correlation & auditability:** In-memory event correlation for failed-login bursts and policy-denied operations, paired with hash-stamped JSONL records (tamper-evident local bookkeeping, not an immutable store).
+* **Operator UI & ops baseline:** React + TypeScript dashboard shell backed by the API (trend chart explicitly marked illustrative), unit tests, Dockerfile, Compose file, CI workflow, threat model, architecture notes, and evaluation docs.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  A[Workload / AI agent] --> B[Identity verification]
-  B --> C[Input inspection]
-  C --> D[Deterministic tool policy]
-  D -->|Allow / Deny / Review| E[Decision + audit event]
-  F[Server / auth telemetry] --> G[Event ingestion]
-  E --> G
-  G --> H[Rule-based event correlation]
-  H --> I[Evidence-bound incident explanation]
-  I --> J[Human review record]
-  G --> K[Operator dashboard]
-```
+```text
+Client / Agent ──▶ FastAPI Control Plane
+                     ├─ Identity & Policy (demo registry, default-deny allow-list)
+                     ├─ Guardrails (heuristic prompt scan, SQL check, PII redaction)
+                     ├─ Correlator (in-memory bursts/denials) ──▶ JSONL Audit Log
+                     └─ React + TypeScript Dashboard (summary, events, review state)
 
+```
 
 ## Quick start (local)
 
@@ -55,33 +34,35 @@ flowchart TD
 
 ```bash
 python -m venv .venv
-# macOS/Linux
-source .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e '.[dev]'
 cp .env.example .env
 uvicorn sentinelmesh.api.main:app --reload
+
 ```
 
-Open `http://localhost:8000/docs` for interactive API documentation and `http://localhost:8000/health` for health status.
+* Interactive docs: `http://localhost:8000/docs`
+* Health check: `http://localhost:8000/health`
 
-### 2. Run tests
+### 2. Tests
 
 ```bash
 PYTHONPATH=. pytest --cov=sentinelmesh --cov-report=term-missing
+
 ```
 
-### 3. Seed synthetic events
+### 3. Seed synthetic events & detect incidents
 
-With the API running in another terminal:
+With the API running in a second terminal:
 
 ```bash
 python scripts/seed_demo.py
 curl -X POST http://localhost:8000/api/v1/incidents/detect
 curl http://localhost:8000/api/v1/incidents
+
 ```
 
-The seed script creates **synthetic test events**, not observations of actual attacks.
+*(Seeded events are synthetic fixtures, not live attack telemetry.)*
 
 ### 4. Dashboard
 
@@ -89,74 +70,108 @@ The seed script creates **synthetic test events**, not observations of actual at
 cd frontend
 npm install
 npm run dev
+
 ```
 
-Open `http://localhost:5173`. The dashboard reads the API summary from `http://localhost:8000`. Set `VITE_API_URL` if the API runs elsewhere.
+Opens on `http://localhost:5173` (expects API at `http://localhost:8000`; override with `VITE_API_URL`).
 
 ### 5. Docker
 
 ```bash
 docker compose up --build
+
 ```
 
-The API is available at `http://localhost:8000`. For local demo mode, authentication is relaxed. **Do not deploy this configuration to a public network.**
+Local demo mode uses relaxed auth—do not expose this configuration to a public network.
 
 ## API overview
 
 | Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Health check |
-| GET | `/api/v1/dashboard/summary` | Dashboard counts and recent events |
-| POST | `/api/v1/events` | Ingest a typed security event |
-| POST | `/api/v1/identity/verify` | Verify a local demo workload ID |
-| POST | `/api/v1/security/inspect` | Inspect text and redact basic contact PII |
-| POST | `/api/v1/security/sql-check` | Validate a restricted read-only SQL string |
-| POST | `/api/v1/mcp/authorize` | Evaluate identity, input flags and tool policy; no tool execution |
-| POST | `/api/v1/incidents/detect` | Correlate in-memory events into incidents |
-| GET | `/api/v1/incidents` | List detected incidents |
-| GET | `/api/v1/incidents/{id}/analysis` | Evidence-bound deterministic explanation |
-| POST | `/api/v1/approvals` | Record a human review decision; no remediation execution |
+| --- | --- | --- |
+| `GET` | `/health` | Service health check |
+| `GET` | `/api/v1/dashboard/summary` | Aggregate counts and recent events |
+| `POST` | `/api/v1/events` | Ingest a typed security event |
+| `POST` | `/api/v1/identity/verify` | Verify a local demo workload ID |
+| `POST` | `/api/v1/security/inspect` | Scan text and redact basic contact PII |
+| `POST` | `/api/v1/security/sql-check` | Validate a restricted read-only SQL string |
+| `POST` | `/api/v1/mcp/authorize` | Evaluate identity, input flags, and policy (`execution_performed: false`) |
+| `POST` | `/api/v1/incidents/detect` | Correlate in-memory events into incidents |
+| `GET` | `/api/v1/incidents` | List detected incidents |
+| `GET` | `/api/v1/incidents/{id}/analysis` | Deterministic, evidence-bound explanation |
+| `POST` | `/api/v1/approvals` | Record human review decision (no remediation executed) |
 
-## Example: authorize a tool call
+### Example: tool authorization
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/mcp/authorize \\
-  -H 'Content-Type: application/json' \\
-  -d '{"workload_id":"spiffe://sentinelmesh.local/workload/demo-agent","tool_name":"lookup_customer","requested_action":"read","arguments":{"customer_id":"C-104"}}'
+curl -X POST http://localhost:8000/api/v1/mcp/authorize \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "workload_id": "spiffe://sentinelmesh.local/workload/demo-agent",
+    "tool_name": "lookup_customer",
+    "requested_action": "read",
+    "arguments": {"customer_id": "C-104"}
+  }'
+
 ```
 
-Expected decision for the local demo allow-list: `allow`. Try `tool_name: "export_all"` to see default-deny behavior. The endpoint returns `execution_performed: false` because it is an authorization demonstration, not an MCP executor.
+**Sample response (illustrative shape for a denied request such as `"export_all"`):**
+
+```json
+{
+  "decision": "deny",
+  "workload_id": "spiffe://sentinelmesh.local/workload/demo-agent",
+  "tool_name": "export_all",
+  "requested_action": "read",
+  "reason": "Tool not on default-deny allow-list for this workload",
+  "execution_performed": false,
+  "audit_hash": "<sha256-record-hash>"
+}
+
+```
+
+`lookup_customer` returns `allow` on the demo allow-list; `"export_all"` exercises default-deny. Both return `execution_performed: false` because authorization is decoupled from execution. *(Replace the illustrative JSON above with your exact output from `reports/sample_demo_output.json` when committing.)*
 
 ## Repository map
 
-```text
-sentinelmesh/       FastAPI application, schemas, policy and security services
-frontend/           React + TypeScript operator dashboard
-tests/              Unit and API behavior tests
-data/               Local audit JSONL and synthetic data
-scripts/            Synthetic demo seeding
-docs/               Architecture, threat model, evaluation and operations
-reports/            Reproducible evaluation summary and sample outputs
-.github/workflows/  CI pipeline
-```
+* `sentinelmesh/` — FastAPI app, schemas, policy, and security services
+* `frontend/` — React + TypeScript operator dashboard
+* `tests/` — Unit and API behavior tests
+* `data/` — Local JSONL audit output and synthetic fixtures
+* `scripts/` — Demo seeding utilities
+* `docs/` — Architecture, threat model, evaluation, and operations notes
+* `reports/` — Reproducible evaluation summary and sample outputs
+* `.github/workflows/` — CI pipeline
 
-## Security and limitations
+## Intentional stubs & roadmap
 
-- Local demo identities are **not cryptographic identities**. Use real SPIFFE/SPIRE SVID validation before any deployment.
-- The input inspection rules are heuristic. They are not a complete prompt-injection classifier and can miss attacks or flag benign text.
-- The SQL validator is a demonstration guardrail, not a SQL parser or database sandbox. Use a database-enforced read-only role, parameterized queries and a proper parser for production.
-- The API's development mode has relaxed authentication. Configure strong authentication, authorization, TLS, secrets management, rate limiting and network controls before deployment.
-- Event and incident state is in memory and resets on restart. The local audit file is not protected against an attacker with filesystem access.
-- No automatic blocking, account lockout, process termination or infrastructure remediation is performed.
-- Never test against systems you do not own or have explicit permission to assess.
+| Area | Current state | Production target |
+| --- | --- | --- |
+| Workload identity | Local demo registry | SPIFFE/SPIRE X.509-SVID + rotation |
+| Service transport | Unenforced local calls | Envoy sidecars + mTLS |
+| Policy engine | Python allow-list | OPA runtime adapter |
+| MCP integration | Authorization check only | Live MCP SDK server/client transport |
+| Telemetry | Synthetic / API events | Wazuh + Linux audit ingestion |
+| State storage | In-memory + local JSONL | PostgreSQL + hardened audit sink |
+| Analyst layer | Deterministic templates | LangGraph + optional LLM provider |
+| Deployment | Docker Compose | Kubernetes + hardened manifests |
 
-## Evaluation
+## Security & limitations
 
-See [`docs/evaluation/benchmark.md`](docs/evaluation/benchmark.md), [`docs/evaluation/results.md`](docs/evaluation/results.md), [`docs/visuals/module_coverage.png`](docs/visuals/module_coverage.png), and [`reports/sample_demo_output.json`](reports/sample_demo_output.json). The included tests are deterministic unit tests over the implemented local behavior. Synthetic benchmark examples are clearly marked and must not be described as real-world detection accuracy.
+* **Demo trust boundaries:** Workload IDs are not cryptographic; dev auth is relaxed. Add TLS, authz, secrets management, rate limiting, and network controls before any deployment.
+* **Heuristic guardrails:** Prompt-injection checks and SQL validation are demos, not full parsers, sandboxes, or classifiers—expect false positives and misses.
+* **No automated response:** No blocking, lockouts, process kills, or infrastructure remediation occurs.
+* **Scope:** Test only against systems you own or have explicit authorization to assess.
 
+## Evaluation & threat model
 
+* **Design & threat analysis:** `docs/threat-model.md` (if named differently in `docs/`, update the path)
+* **Benchmarks & results:** `docs/evaluation/benchmark.md`, `docs/evaluation/results.md`, and `reports/sample_demo_output.json`
+* **Coverage visual:** `docs/visuals/module_coverage.png`
+
+Run `PYTHONPATH=. pytest --cov=sentinelmesh --cov-report=term-missing` locally to reproduce the deterministic unit test suite. Treat synthetic benchmark figures as local regression checks, not real-world detection rates.
 
 ## Author
 
-**Raghu Sri Pranav Elaprolu**  
-AI Engineer
+Raghu Sri Pranav Elaprolu
+
+Forward Deployed / AI Engineer
