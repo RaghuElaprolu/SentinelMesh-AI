@@ -1,0 +1,29 @@
+{
+  "report_type": "illustrative_synthetic_demo_output",
+  "generated_for": "SentinelMesh AI v0.1.0 portfolio repository",
+  "warning": "All events and actors below are synthetic fixtures. This is not a real attack observation or production detection benchmark.",
+  "mcp_authorization": {
+    "workload_id": "spiffe://sentinelmesh.local/workload/demo-agent",
+    "tool_name": "export_all",
+    "decision": "deny",
+    "risk_score": 45,
+    "reason": "No matching workload/tool/action permission (default deny).",
+    "execution_performed": false
+  },
+  "incident_example": {
+    "title": "Repeated authentication failures for user-demo-7",
+    "severity": "high",
+    "synthetic_event_count": 6,
+    "evidence": ["6 failed login events observed in supplied event batch."],
+    "recommended_action": "Verify the account owner and inspect source telemetry; consider a temporary lockout under approved policy.",
+    "requires_human_approval": true
+  },
+  "evaluation": {
+    "automated_tests_passed": 16,
+    "automated_tests_failed": 0,
+    "statement_coverage_percent": 89,
+    "runtime_python": "3.13.5",
+    "scope": "Unit and API tests for implemented local behavior",
+    "not_measured": ["real-world precision", "real-world recall", "production attack detection", "SPIFFE interoperability", "MCP protocol interoperability"]
+  }
+}
