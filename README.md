@@ -48,7 +48,6 @@ flowchart TD
   G --> K[Operator dashboard]
 ```
 
-See [`docs/architecture/decisions.md`](docs/architecture/decisions.md), [`docs/threat_model.md`](docs/threat_model.md), and the generated architecture visual in [`docs/visuals/architecture.png`](docs/visuals/architecture.png).
 
 ## Quick start (local)
 
@@ -155,20 +154,9 @@ reports/            Reproducible evaluation summary and sample outputs
 
 See [`docs/evaluation/benchmark.md`](docs/evaluation/benchmark.md), [`docs/evaluation/results.md`](docs/evaluation/results.md), [`docs/visuals/module_coverage.png`](docs/visuals/module_coverage.png), and [`reports/sample_demo_output.json`](reports/sample_demo_output.json). The included tests are deterministic unit tests over the implemented local behavior. Synthetic benchmark examples are clearly marked and must not be described as real-world detection accuracy.
 
-## Roadmap
 
-- [ ] Replace demo identity registry with SPIFFE/SPIRE X.509-SVID validation.
-- [ ] Add Envoy mTLS integration tests.
-- [ ] Replace Python allow-list with OPA/Rego policy bundle and decision logs.
-- [ ] Implement MCP SDK gateway transport with per-tool execution sandbox.
-- [ ] Add durable PostgreSQL persistence and migrations.
-- [ ] Add Wazuh integration and signed/validated event ingestion.
-- [ ] Add LangGraph investigation workflow with strict evidence references and provider fallback.
-- [ ] Add RBAC, tenant isolation, secrets manager and rate limiting.
-- [ ] Add Kubernetes deployment, network policies, Pod Security Standards and observability dashboards.
 
 ## Author
 
 **Raghu Sri Pranav Elaprolu**  
-AI Engineering · Agentic Systems · Quality Engineering  
-GitHub and LinkedIn links should be added to the profile before publishing.
+AI Engineer
